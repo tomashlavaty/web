@@ -119,3 +119,15 @@ test('cannot remove the last admin', () => {
   const { db, admin } = setup();
   assert.throws(() => L.setAdmin(db, admin.id, false), /admin/);
 });
+
+test('shared token is stable until regenerated', () => {
+  const { db } = setup();
+  const t1 = L.sharedToken(db);
+  assert.equal(L.sharedToken(db), t1);
+  assert.ok(L.isSharedToken(db, t1));
+  assert.ok(!L.isSharedToken(db, ''));
+  const t2 = L.regenerateSharedToken(db);
+  assert.notEqual(t2, t1);
+  assert.ok(!L.isSharedToken(db, t1));
+  assert.ok(L.isSharedToken(db, t2));
+});

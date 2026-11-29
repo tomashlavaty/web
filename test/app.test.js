@@ -82,3 +82,41 @@ test('admin can create course and add member', async () => {
     assert.match(bad.headers.get('set-cookie'), /flash=/);
   } finally { t.close(); }
 });
+
+test('shared link: everyone sees all names and can mark anyone as not coming', async () => {
+  const t = await start();
+  try {
+    const token = L.sharedToken(t.db);
+    assert.equal((await fetch(`${t.base}/k/nope`)).status, 404);
+    const r = await fetch(`${t.base}/k/${token}`, { redirect: 'manual' });
+    assert.equal(r.status, 302);
+    assert.match(r.headers.get('set-cookie'), /club=/);
+    const club = { cookie: `club=${token}` };
+    const form = { ...club, 'content-type': 'application/x-www-form-urlencoded' };
+
+    let html = await (await fetch(`${t.base}/?week=2026-11-30`, { headers: club })).text();
+    assert.match(html, /Anna/);
+    assert.match(html, /neprídem/);
+
+    // No name picked → error, nothing changes.
+    await fetch(`${t.base}/session/cancel`, { method: 'POST', redirect: 'manual', headers: form, body: new URLSearchParams({ course: t.c.id, date: '2026-12-03' }) });
+    // Admin cannot be targeted through the shared link.
+    await fetch(`${t.base}/session/join`, { method: 'POST', redirect: 'manual', headers: form, body: new URLSearchParams({ course: t.c.id, date: '2026-12-03', user: t.admin.id }) });
+    let s = L.sessionInfo(t.db, t.c, '2026-12-03', { date: '2026-11-30', time: '10:00' });
+    assert.deepEqual(s.attendees.map((a) => a.name), ['Anna']);
+
+    const res = await fetch(`${t.base}/session/cancel`, { method: 'POST', redirect: 'manual', headers: form, body: new URLSearchParams({ course: t.c.id, date: '2026-12-03', user: t.anna.id, back: '/?week=2026-11-30' }) });
+    assert.equal(res.status, 303);
+    s = L.sessionInfo(t.db, t.c, '2026-12-03', { date: '2026-11-30', time: '10:00' });
+    assert.deepEqual(s.excused.map((a) => a.name), ['Anna']);
+    html = await (await fetch(`${t.base}/?week=2026-11-30`, { headers: club })).text();
+    assert.match(html, /predsa prídem/);
+
+    assert.equal((await fetch(`${t.base}/dochadzka`, { headers: club })).status, 200);
+    assert.equal((await fetch(`${t.base}/admin`, { headers: club })).status, 403);
+
+    // A new shared link invalidates the old one.
+    L.regenerateSharedToken(t.db);
+    assert.equal((await fetch(`${t.base}/`, { headers: club })).status, 401);
+  } finally { t.close(); }
+});

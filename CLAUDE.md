@@ -23,6 +23,7 @@ Weekly class booking app for a physiotherapy instructor (Nikol). UI text is **Sl
 - History counts past, non-cancelled sessions: a member who did not cancel counts as attended.
 - Courses are archived (`archived_on`), never deleted, so history stays intact.
 - Auth: per-user secret token in a login link → `sid` cookie. Only role is `is_admin`; there must always be at least one admin.
+- Shared member link `/k/<token>` (token in `settings.shared_token`) → `club` cookie. Visitors see everyone and can cancel/join for any non-admin person (lock and capacity still apply). A personal `sid` takes precedence.
 
 ## Commands
 - `npm start` / `npm run dev` (watch mode)

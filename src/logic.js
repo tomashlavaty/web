@@ -55,6 +55,30 @@ export function deleteUser(db, id) {
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
 }
 
+// ---------- shared link ----------
+// One link for all regular members: whoever has it sees everyone and can
+// change attendance for any non-admin person (the group is small and trusted).
+
+/** The shared member token; created on first use. */
+export function sharedToken(db) {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'shared_token'").get();
+  if (row) return row.value;
+  const token = newToken();
+  db.prepare("INSERT INTO settings (key, value) VALUES ('shared_token', ?)").run(token);
+  return token;
+}
+
+export function regenerateSharedToken(db) {
+  const token = newToken();
+  db.prepare(`INSERT INTO settings (key, value) VALUES ('shared_token', ?)
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value`).run(token);
+  return token;
+}
+
+export function isSharedToken(db, token) {
+  return Boolean(token) && token === sharedToken(db);
+}
+
 /** Make sure at least one admin exists; returns the admin created, if any. */
 export function ensureAdmin(db, name = 'Admin') {
   const n = db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1').get().n;
