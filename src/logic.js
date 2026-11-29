@@ -27,6 +27,16 @@ export function userByToken(db, token) {
   return db.prepare('SELECT * FROM users WHERE token = ?').get(token);
 }
 
+/** A participant (non-admin) by exact name, ignoring case and extra spaces. */
+export function findParticipantByName(db, name) {
+  const wanted = String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('sk');
+  if (!wanted) throw new UserError('Napíš svoje meno.');
+  const found = listUsers(db).filter((u) => !u.is_admin && u.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('sk') === wanted);
+  if (found.length === 0) throw new UserError(`Meno „${String(name).trim()}“ nepoznáme. Vyber ho zo zoznamu, ktorý sa ukáže pri písaní.`);
+  if (found.length > 1) throw new UserError('S týmto menom je viac ľudí. Požiadaj cvičiteľku, nech ich rozlíši.');
+  return found[0];
+}
+
 export function listUsers(db) {
   return db.prepare('SELECT * FROM users ORDER BY name COLLATE NOCASE').all();
 }
@@ -41,6 +51,9 @@ export function setAdmin(db, id, isAdmin) {
   if (!isAdmin) {
     const admins = db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND id != ?').get(id).n;
     if (admins === 0) throw new UserError('Musí zostať aspoň jeden admin.');
+  } else {
+    const member = db.prepare('SELECT 1 FROM memberships WHERE user_id = ? AND removed_on IS NULL').get(id);
+    if (member) throw new UserError('Admin nemôže byť členom kurzu. Najprv túto osobu odober z kurzov.');
   }
   db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(isAdmin ? 1 : 0, id);
 }
@@ -53,30 +66,6 @@ export function deleteUser(db, id) {
   const u = getUser(db, id);
   if (u?.is_admin) setAdmin(db, id, false); // throws if last admin
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
-}
-
-// ---------- shared link ----------
-// One link for all regular members: whoever has it sees everyone and can
-// change attendance for any non-admin person (the group is small and trusted).
-
-/** The shared member token; created on first use. */
-export function sharedToken(db) {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'shared_token'").get();
-  if (row) return row.value;
-  const token = newToken();
-  db.prepare("INSERT INTO settings (key, value) VALUES ('shared_token', ?)").run(token);
-  return token;
-}
-
-export function regenerateSharedToken(db) {
-  const token = newToken();
-  db.prepare(`INSERT INTO settings (key, value) VALUES ('shared_token', ?)
-    ON CONFLICT (key) DO UPDATE SET value = excluded.value`).run(token);
-  return token;
-}
-
-export function isSharedToken(db, token) {
-  return Boolean(token) && token === sharedToken(db);
 }
 
 /** Make sure at least one admin exists; returns the admin created, if any. */
@@ -144,7 +133,9 @@ export function addMember(db, courseId, userId, today) {
     'SELECT 1 FROM memberships WHERE course_id = ? AND user_id = ? AND removed_on IS NULL',
   ).get(courseId, userId);
   if (exists) return;
-  if (!getUser(db, userId) || !getCourse(db, courseId)) throw new UserError('Neznámy používateľ alebo kurz.');
+  const user = getUser(db, userId);
+  if (!user || !getCourse(db, courseId)) throw new UserError('Neznámy používateľ alebo kurz.');
+  if (user.is_admin) throw new UserError('Admin je cvičiteľ, nemôže byť členom kurzu.');
   tx(db, () => {
     // A membership added and removed on the same day would otherwise leave an empty row.
     db.prepare('DELETE FROM memberships WHERE course_id = ? AND user_id = ? AND added_on = removed_on').run(courseId, userId);
@@ -249,7 +240,9 @@ export function joinSession(db, { courseId, date, userId, now, asAdmin = false }
   return tx(db, () => {
     const s = loadSession(db, courseId, date, now);
     checkOpen(s, asAdmin);
-    if (!getUser(db, userId)) throw new UserError('Neznámy používateľ.');
+    const user = getUser(db, userId);
+    if (!user) throw new UserError('Neznámy používateľ.');
+    if (user.is_admin) throw new UserError('Admin je cvičiteľ, na cvičenie sa neprihlasuje.');
     if (s.attendees.some((x) => x.id === userId)) throw new UserError('Na tento termín už si prihlásený/á.');
     if (s.free <= 0 && !asAdmin) throw new UserError('Na tomto termíne už nie je voľné miesto.');
     if (s.excused.some((x) => x.id === userId)) {

@@ -120,14 +120,23 @@ test('cannot remove the last admin', () => {
   assert.throws(() => L.setAdmin(db, admin.id, false), /admin/);
 });
 
-test('shared token is stable until regenerated', () => {
-  const { db } = setup();
-  const t1 = L.sharedToken(db);
-  assert.equal(L.sharedToken(db), t1);
-  assert.ok(L.isSharedToken(db, t1));
-  assert.ok(!L.isSharedToken(db, ''));
-  const t2 = L.regenerateSharedToken(db);
-  assert.notEqual(t2, t1);
-  assert.ok(!L.isSharedToken(db, t1));
-  assert.ok(L.isSharedToken(db, t2));
+test('admin is the instructor: cannot be a member or join a session', () => {
+  const { db, admin, course, people } = setup();
+  assert.throws(() => L.addMember(db, course.id, admin.id, '2026-11-01'), /Admin/);
+  assert.throws(() => L.joinSession(db, { courseId: course.id, date: THU, userId: admin.id, now: before, asAdmin: true }), /Admin/);
+  // Promoting a current member to admin is refused until they leave their courses.
+  assert.throws(() => L.setAdmin(db, people[0].id, true), /Admin/);
+  L.removeMember(db, course.id, people[0].id, '2026-11-30');
+  L.setAdmin(db, people[0].id, true);
+  assert.equal(L.getUser(db, people[0].id).is_admin, 1);
+});
+
+test('findParticipantByName: exact name, ignores case and spaces, never the admin', () => {
+  const { db, people } = setup();
+  assert.equal(L.findParticipantByName(db, '  anna ').id, people[0].id);
+  assert.throws(() => L.findParticipantByName(db, 'Ann'), /nepoznáme/);
+  assert.throws(() => L.findParticipantByName(db, 'Nikol'), /nepoznáme/); // admin
+  assert.throws(() => L.findParticipantByName(db, ''), /Napíš/);
+  L.createUser(db, 'Anna');
+  assert.throws(() => L.findParticipantByName(db, 'Anna'), /viac ľudí/);
 });

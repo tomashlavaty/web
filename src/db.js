@@ -43,12 +43,6 @@ CREATE TABLE IF NOT EXISTS attendance_changes (
   PRIMARY KEY (course_id, date, user_id)
 );
 
--- Simple key/value settings, e.g. the shared member link token.
-CREATE TABLE IF NOT EXISTS settings (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
 -- Sessions the admin called off (holiday, illness …).
 CREATE TABLE IF NOT EXISTS cancelled_sessions (
   course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
