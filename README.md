@@ -35,12 +35,17 @@ Premenné prostredia:
 | premenná | význam | predvolené |
 |---|---|---|
 | `PORT` | port | `3000` |
+| `IP` / `HOST` | adresa, na ktorej appka počúva (alwaysdata ju nastaví sama) | všetky |
 | `DB_FILE` | cesta k SQLite súboru | `data/app.db` |
 | `BASE_URL` | verejná adresa, použije sa v prihlasovacích odkazoch | z požiadavky |
 | `ADMIN_NAME` | meno prvého admina | `Admin` |
 | `TZ_STUDIO` | časové pásmo pre uzávierku 20:00 | `Europe/Bratislava` |
 
 ## Nasadenie
+
+Bezplatné nasadenie na alwaysdata (bez platobnej karty) popisuje
+[docs/nasadenie-alwaysdata.md](docs/nasadenie-alwaysdata.md). Zálohu databázy vytvorí
+`node scripts/backup.js` (konzistentná kópia do `backups/`, ponechá posledných 30).
 
 Appka je jeden Node proces so SQLite súborom, takže potrebuje hosting s **trvalým diskom**.
 Priložený `Dockerfile` ukladá databázu do `/data` (pripojiť ako volume). Vhodné lacné možnosti:
