@@ -24,7 +24,7 @@ Weekly class booking app for a physiotherapy instructor (Nikol). UI text is **Sl
 - History counts past, non-cancelled sessions: a member who did not cancel counts as attended.
 - Courses are archived (`archived_on`), never deleted, so history stays intact.
 - The schedule and attendance pages are public (no login): visitors see everyone and can cancel/join for any non-admin person (lock and capacity still apply). Pages carry `noindex`.
-- Auth is only for `/admin`: password-only form at `/admin/login`, checked against the scrypt hash `ADMIN_PASSWORD_HASH` in `src/auth.js` (never commit the plain password; tests inject their own hash). Success sets the `sid` cookie to the first admin's token; 10 failures per IP lock login for 15 min. "Odhlásiť všetky zariadenia" rotates the token. Only role is `is_admin`; there must always be at least one admin.
+- Auth is only for `/admin`: password-only form at `/admin/login`, checked against the scrypt hash from env `ADMIN_PASSWORD_HASH` (fallback: constant in `src/auth.js`; `npm run hash-password` makes one) (never commit the plain password; tests inject their own hash). Success sets the `sid` cookie to the first admin's token; 10 failures per IP lock login for 15 min. "Odhlásiť všetky zariadenia" rotates the token. Only role is `is_admin`; there must always be at least one admin.
 
 ## Commands
 - `npm start` / `npm run dev` (watch mode)
