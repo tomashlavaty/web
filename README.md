@@ -44,7 +44,7 @@ Premenné prostredia:
 ## Nasadenie
 
 Bezplatné nasadenie na alwaysdata (bez platobnej karty) popisuje
-[docs/nasadenie-alwaysdata.md](docs/nasadenie-alwaysdata.md). Zálohu databázy vytvorí
+[docs/deploy-alwaysdata.md](docs/deploy-alwaysdata.md). Zálohu databázy vytvorí
 `node scripts/backup.js` (konzistentná kópia do `backups/`, ponechá posledných 30).
 
 Appka je jeden Node proces so SQLite súborom, takže potrebuje hosting s **trvalým diskom**.
