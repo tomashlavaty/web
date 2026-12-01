@@ -12,7 +12,7 @@ async function start() {
   const db = openDb(':memory:');
   const admin = L.ensureAdmin(db, 'Nikol');
   const anna = L.createUser(db, 'Anna');
-  const c = L.createCourse(db, { name: 'Štvrtok', weekday: 4, time: '16:00', extraSlots: 2 }, '2026-11-01');
+  const c = L.createCourse(db, { name: 'Štvrtok', weekday: 4, time: '16:00', capacity: 3 }, '2026-11-01');
   L.addMember(db, c.id, anna.id, '2026-11-01');
   const app = createApp({ db, now: () => ({ date: '2026-11-30', time: '10:00' }), adminPasswordHash: TEST_HASH });
   const server = app.listen(0);
@@ -110,12 +110,12 @@ test('admin can create course and add member', async () => {
       headers: { ...t.as(t.admin), 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(body),
     });
-    await post('/admin/courses', { name: 'Pondelok', weekday: '1', time: '16:00', extraSlots: '3' });
+    await post('/admin/courses', { name: 'Pondelok', weekday: '1', time: '16:00', capacity: '3' });
     const mon = L.listCourses(t.db).find((c) => c.name === 'Pondelok');
-    assert.equal(mon.extra_slots, 3);
+    assert.equal(mon.capacity, 3);
     await post(`/admin/courses/${mon.id}/members`, { user: t.anna.id });
     assert.deepEqual(L.currentMembers(t.db, mon.id).map((u) => u.name), ['Anna']);
-    const bad = await post('/admin/courses', { name: 'X', weekday: '9', time: '16:00', extraSlots: '1' });
+    const bad = await post('/admin/courses', { name: 'X', weekday: '9', time: '16:00', capacity: '1' });
     assert.match(bad.headers.get('set-cookie'), /flash=/);
   } finally { t.close(); }
 });
@@ -177,7 +177,7 @@ test('home page is a week calendar; a session links to its detail page', async (
     assert.match(html, /<i>1\/3 <\/i><em class="cnt">voľné 2<\/em>/);
     assert.doesNotMatch(html, /action="\/session\//); // actions live on the detail page
     assert.doesNotMatch(html, /class="dh[^"]*">(so|ne) /); // no weekend columns without weekend sessions
-    L.createCourse(t.db, { name: 'Sobota', weekday: 6, time: '10:00', extraSlots: 3 }, '2026-11-01');
+    L.createCourse(t.db, { name: 'Sobota', weekday: 6, time: '10:00', capacity: 3 }, '2026-11-01');
     const withSat = await (await fetch(`${t.base}/?week=2026-11-30`)).text();
     assert.match(withSat, /class="dh[^"]*">so /);
     assert.doesNotMatch(withSat, /class="dh[^"]*">ne /);

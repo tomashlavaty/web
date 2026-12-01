@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS courses (
   name TEXT NOT NULL,
   weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7), -- 1 = Monday
   time TEXT NOT NULL,                                        -- 'HH:MM'
-  extra_slots INTEGER NOT NULL DEFAULT 2,                    -- places on top of the stable members
+  capacity INTEGER NOT NULL DEFAULT 4,                       -- total places, stable members included
   start_date TEXT NOT NULL,                                  -- first session on/after this date
   archived_on TEXT                                           -- no sessions on/after this date
 );
@@ -57,10 +57,24 @@ export function openDb(file = process.env.DB_FILE || 'data/app.db') {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  migrateCapacity(db);
   // The admin is the instructor and never attends; drop rows left by older versions.
   db.exec(`DELETE FROM memberships WHERE user_id IN (SELECT id FROM users WHERE is_admin = 1);
     DELETE FROM attendance_changes WHERE user_id IN (SELECT id FROM users WHERE is_admin = 1);`);
   return db;
+}
+
+// Older versions stored extra_slots (places on top of the members); now the course
+// stores its total capacity. Convert once: capacity = current members + extra_slots.
+function migrateCapacity(db) {
+  const cols = db.prepare('PRAGMA table_info(courses)').all().map((c) => c.name);
+  if (cols.includes('capacity')) return;
+  tx(db, () => {
+    db.exec('ALTER TABLE courses ADD COLUMN capacity INTEGER NOT NULL DEFAULT 4');
+    db.exec(`UPDATE courses SET capacity = extra_slots + (
+      SELECT COUNT(DISTINCT m.user_id) FROM memberships m JOIN users u ON u.id = m.user_id
+      WHERE m.course_id = courses.id AND m.removed_on IS NULL AND u.is_admin = 0)`);
+  });
 }
 
 /** Run fn inside a transaction. */

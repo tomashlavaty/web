@@ -11,8 +11,8 @@ const TUE = '2026-12-01';
 function setup() {
   const db = openDb(':memory:');
   const admin = L.ensureAdmin(db, 'Nikol');
-  const course = L.createCourse(db, { name: 'Štvrtok', weekday: 4, time: '16:00', extraSlots: 2 }, '2026-11-01');
-  const tue = L.createCourse(db, { name: 'Utorok', weekday: 2, time: '16:00', extraSlots: 1 }, '2026-11-01');
+  const course = L.createCourse(db, { name: 'Štvrtok', weekday: 4, time: '16:00', capacity: 5 }, '2026-11-01');
+  const tue = L.createCourse(db, { name: 'Utorok', weekday: 2, time: '16:00', capacity: 1 }, '2026-11-01');
   const people = ['Anna', 'Boris', 'Cyril'].map((n) => L.createUser(db, n));
   for (const p of people) L.addMember(db, course.id, p.id, '2026-11-01');
   return { db, admin, course, tue, people };
@@ -29,7 +29,7 @@ test('time helpers', () => {
   assert.deepEqual(nowLocal(new Date('2026-12-31T23:30:00Z')), { date: '2027-01-01', time: '00:30' }); // CET
 });
 
-test('members attend by default; capacity = members + extra slots', () => {
+test('members attend by default; capacity is the course total', () => {
   const { db, course } = setup();
   const s = L.sessionInfo(db, course, THU, before);
   assert.deepEqual(s.attendees.map((a) => a.name), ['Anna', 'Boris', 'Cyril']);
@@ -104,7 +104,9 @@ test('removing a member keeps past history but drops future sessions', () => {
   L.removeMember(db, course.id, anna.id, '2026-11-20');
   assert.ok(L.sessionInfo(db, course, '2026-11-19', before).attendees.some((a) => a.id === anna.id));
   assert.ok(!L.sessionInfo(db, course, '2026-11-26', before).attendees.some((a) => a.id === anna.id));
-  assert.equal(L.sessionInfo(db, course, '2026-11-26', before).capacity, 4);
+  const after = L.sessionInfo(db, course, '2026-11-26', before);
+  assert.equal(after.capacity, 5); // capacity stays; her place becomes free
+  assert.equal(after.free, 3);
 });
 
 test('archived course has no sessions afterwards', () => {
@@ -152,4 +154,40 @@ test('admin never shows up as attendee, excused or in history, even with old dat
   assert.equal(s.capacity, 5);
   assert.ok(!L.currentMembers(db, course.id).some((u) => u.id === admin.id));
   assert.equal(L.userHistory(db, admin.id, { date: '2026-11-27', time: '12:00' }).sessions.length, 0);
+});
+
+test('capacity is the course total: no member over capacity, no capacity below members', () => {
+  const { db, course } = setup();
+  const dan = L.createUser(db, 'Dan');
+  const eva = L.createUser(db, 'Eva');
+  const fero = L.createUser(db, 'Fero');
+  L.addMember(db, course.id, dan.id, '2026-11-01');
+  L.addMember(db, course.id, eva.id, '2026-11-01');
+  assert.throws(() => L.addMember(db, course.id, fero.id, '2026-11-01'), /plný/);
+  assert.throws(() => L.updateCourse(db, course.id, { name: 'X', weekday: 4, time: '16:00', capacity: 4 }), /menšia/);
+  L.updateCourse(db, course.id, { name: 'X', weekday: 4, time: '16:00', capacity: 6 });
+  const s = L.sessionInfo(db, L.getCourse(db, course.id), THU, before);
+  assert.equal(s.capacity, 6);
+  assert.equal(s.free, 1);
+});
+
+test('old databases: capacity = current members + extra_slots', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const file = join(mkdtempSync(join(tmpdir(), 'fyzio-')), 'old.db');
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, token TEXT NOT NULL UNIQUE, is_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT);
+    CREATE TABLE courses (id INTEGER PRIMARY KEY, name TEXT NOT NULL, weekday INTEGER NOT NULL, time TEXT NOT NULL,
+      extra_slots INTEGER NOT NULL DEFAULT 2, start_date TEXT NOT NULL, archived_on TEXT);
+    CREATE TABLE memberships (id INTEGER PRIMARY KEY, course_id INTEGER NOT NULL, user_id INTEGER NOT NULL, added_on TEXT NOT NULL, removed_on TEXT);
+    INSERT INTO users VALUES (1, 'Anna', 'a', 0, NULL), (2, 'Boris', 'b', 0, NULL), (3, 'Cyril', 'c', 0, NULL);
+    INSERT INTO courses VALUES (1, 'Štvrtok', 4, '16:00', 2, '2026-11-01', NULL);
+    INSERT INTO memberships VALUES (1, 1, 1, '2026-11-01', NULL), (2, 1, 2, '2026-11-01', NULL), (3, 1, 3, '2026-11-01', '2026-11-10');`);
+  old.close();
+  const db = openDb(file);
+  assert.equal(L.getCourse(db, 1).capacity, 4);
+  db.close();
+  assert.equal(openDb(file).prepare('SELECT capacity FROM courses').get().capacity, 4); // runs once
 });

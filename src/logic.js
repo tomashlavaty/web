@@ -77,30 +77,32 @@ export function ensureAdmin(db, name = 'Admin') {
 
 // ---------- courses ----------
 
-function validateCourse({ name, weekday, time, extraSlots }) {
+function validateCourse({ name, weekday, time, capacity }) {
   name = String(name || '').trim();
   weekday = Number(weekday);
-  extraSlots = Number(extraSlots);
+  capacity = Number(capacity);
   if (!name) throw new UserError('Názov kurzu je povinný.');
   if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new UserError('Neplatný deň v týždni.');
   if (!isValidTime(time)) throw new UserError('Čas musí byť v tvare HH:MM.');
-  if (!Number.isInteger(extraSlots) || extraSlots < 0 || extraSlots > 50) throw new UserError('Neplatný počet voľných miest.');
-  return { name, weekday, time, extraSlots };
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 50) throw new UserError('Kapacita musí byť celé číslo od 1 do 50.');
+  return { name, weekday, time, capacity };
 }
 
 export function createCourse(db, input, today) {
   const c = validateCourse(input);
   const startDate = input.startDate && isValidDate(input.startDate) ? input.startDate : today;
   const r = db.prepare(
-    'INSERT INTO courses (name, weekday, time, extra_slots, start_date) VALUES (?, ?, ?, ?, ?)',
-  ).run(c.name, c.weekday, c.time, c.extraSlots, startDate);
+    'INSERT INTO courses (name, weekday, time, capacity, start_date) VALUES (?, ?, ?, ?, ?)',
+  ).run(c.name, c.weekday, c.time, c.capacity, startDate);
   return getCourse(db, Number(r.lastInsertRowid));
 }
 
 export function updateCourse(db, id, input) {
   const c = validateCourse(input);
-  db.prepare('UPDATE courses SET name = ?, weekday = ?, time = ?, extra_slots = ? WHERE id = ?')
-    .run(c.name, c.weekday, c.time, c.extraSlots, id);
+  const members = currentMembers(db, id).length;
+  if (c.capacity < members) throw new UserError(`Kapacita nemôže byť menšia ako počet stálych členov (${members}).`);
+  db.prepare('UPDATE courses SET name = ?, weekday = ?, time = ?, capacity = ? WHERE id = ?')
+    .run(c.name, c.weekday, c.time, c.capacity, id);
 }
 
 export function archiveCourse(db, id, today) {
@@ -136,6 +138,9 @@ export function addMember(db, courseId, userId, today) {
   const user = getUser(db, userId);
   if (!user || !getCourse(db, courseId)) throw new UserError('Neznámy používateľ alebo kurz.');
   if (user.is_admin) throw new UserError('Admin je cvičiteľ, nemôže byť členom kurzu.');
+  if (currentMembers(db, courseId).length >= getCourse(db, courseId).capacity) {
+    throw new UserError('Kurz je plný. Najprv zvýš kapacitu kurzu.');
+  }
   tx(db, () => {
     // A membership added and removed on the same day would otherwise leave an empty row.
     db.prepare('DELETE FROM memberships WHERE course_id = ? AND user_id = ? AND added_on = removed_on').run(courseId, userId);
@@ -182,7 +187,7 @@ export function sessionInfo(db, course, date, now) {
   for (const c of changes) {
     if (c.kind === 'join' && !memberIds.has(c.user_id)) attendees.push({ id: c.user_id, name: c.name, guest: true });
   }
-  const capacity = members.length + course.extra_slots;
+  const capacity = course.capacity;
   return {
     course,
     date,

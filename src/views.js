@@ -362,10 +362,10 @@ export function adminPage({ user, users, courses, members, summary, baseUrl, fla
   <input name="name" value="${esc(c.name)}" required size="16" aria-label="Názov">
   <select name="weekday" aria-label="Deň">${dayOptions(c.weekday)}</select>
   <input name="time" type="time" value="${esc(c.time)}" required aria-label="Čas">
-  <label class="small">voľné miesta <input name="extraSlots" type="number" min="0" max="50" value="${c.extra_slots}" style="width:64px"></label>
+  <label class="small">kapacita <input name="capacity" type="number" min="1" max="50" value="${c.capacity}" style="width:64px"></label>
   <button>Uložiť</button>
 </form>
-<div class="small muted" style="margin-top:8px">Stáli členovia (${m.length}) · kapacita ${m.length + c.extra_slots}</div>
+<div class="small muted" style="margin-top:8px">Stáli členovia (${m.length}) · kapacita ${c.capacity} · voľné ${Math.max(0, c.capacity - m.length)}</div>
 <ul class="people">${m.map((u) => `<li>${esc(u.name)}<form method="post" action="/admin/courses/${c.id}/members/${u.id}/remove"><button class="x" title="Odobrať z kurzu">×</button></form></li>`).join('') || '<li class="slot">zatiaľ nikto</li>'}</ul>
 <div class="actions">
 ${others.length && !c.archived_on ? `<form method="post" action="/admin/courses/${c.id}/members" class="inline"><select name="user" aria-label="Člen">${others.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><button>Pridať člena</button></form>` : ''}
@@ -394,7 +394,7 @@ ${courseCards || '<p class="muted">Zatiaľ žiadne kurzy.</p>'}
 <input name="name" placeholder="Názov, napr. Štvrtok 16:00" required size="20">
 <select name="weekday" required><option value="" selected disabled>Deň v týždni</option>${dayOptions(0)}</select>
 <input name="time" type="time" value="16:00" required>
-<label class="small">voľné miesta <input name="extraSlots" type="number" min="0" max="50" value="2" style="width:64px"></label>
+<label class="small">kapacita <input name="capacity" type="number" min="1" max="50" value="6" style="width:64px"></label>
 <button class="primary">Pridať kurz</button></form></section>
 
 <h2>Adresa pre členov</h2>

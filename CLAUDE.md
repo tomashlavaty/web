@@ -17,7 +17,7 @@ Weekly class booking app for a physiotherapy instructor (Nikol). UI text is **Sl
 ## Domain rules
 - A course recurs weekly (`weekday` 1=Mon…7=Sun, `time`). Sessions are not stored; they are computed per date. Only deviations are stored.
 - Stable members (`memberships` with `added_on`/`removed_on`) attend by default. `attendance_changes`: `cancel` (member won't come) or `join` (someone takes a free slot).
-- Capacity = active members + `extra_slots`. Free = capacity − attendees.
+- `courses.capacity` is the total number of places, stable members included (older DBs are migrated on startup from `extra_slots`: capacity = members + extra_slots). Free = capacity − attendees. A member can be added only while members < capacity, and capacity cannot be set below the member count.
 - Admin = instructor: never a course member or session attendee (enforced in `addMember`, `joinSession`, `setAdmin`).
 - Changes lock at 20:00 the day before the session (`LOCK_HOUR`). Admin bypasses the lock and capacity.
 - `cancelled_sessions` = admin called off a session; it is not counted in history.

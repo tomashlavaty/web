@@ -14,11 +14,11 @@ const start = addDays(monday, -28); // four weeks of history
 L.ensureAdmin(db, 'Nikol');
 
 const COURSES = [
-  { name: 'Pondelok ráno', weekday: 1, time: '09:00', extraSlots: 2,
+  { name: 'Pondelok ráno', weekday: 1, time: '09:00', capacity: 7,
     people: ['Anna Nováková', 'Mária Kováčová', 'Jana Horváthová', 'Zuzana Varga', 'Katarína Tóthová'] },
-  { name: 'Streda večer', weekday: 3, time: '17:30', extraSlots: 2,
+  { name: 'Streda večer', weekday: 3, time: '17:30', capacity: 7,
     people: ['Peter Baláž', 'Lucia Molnárová', 'Martin Szabó', 'Eva Šimková', 'Tomáš Novák'] },
-  { name: 'Štvrtok poobede', weekday: 4, time: '16:00', extraSlots: 1,
+  { name: 'Štvrtok poobede', weekday: 4, time: '16:00', capacity: 6,
     people: ['Dana Mináčová', 'Boris Kováč', 'Cyril Horváth', 'Ivana Kráľová', 'Michal Polák'] },
 ];
 
