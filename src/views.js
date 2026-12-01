@@ -71,12 +71,12 @@ code.link{word-break:break-all;font-size:.8rem}
 .dh span{color:var(--text)}
 .dh.today span{background:var(--accent);color:var(--card);border-radius:999px;padding:1px 7px}
 .hours{position:relative;box-sizing:content-box;padding-bottom:14px}
-.hr{position:absolute;right:6px;transform:translateY(-50%);font-size:.72rem;color:var(--muted)}
+.hr{position:absolute;right:6px;transform:translateY(-50%);font-size:.8rem;color:var(--muted)}
 .hr:first-child{transform:none}
 .dc{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hour))}
 .dc.we{background-color:var(--bg)}
-.ev{position:absolute;display:flex;flex-direction:column;gap:1px;overflow:hidden;padding:4px 6px;border-radius:6px;border-left:3px solid var(--accent);background:var(--accent-soft);color:var(--text);text-decoration:none;font-size:.75rem;line-height:1.25}
-.ev b{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev{position:absolute;display:flex;flex-direction:column;gap:3px;overflow:hidden;padding:6px 8px;border-radius:8px;border-left:3px solid var(--accent);background:var(--accent-soft);color:var(--text);text-decoration:none;font-size:.85rem;line-height:1.3}
+.ev b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev span{color:var(--muted);white-space:nowrap}
 .ev:hover{filter:brightness(1.08);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .ev .cnt{display:inline-block;font-style:normal;font-weight:700;font-size:.75rem;line-height:1.35;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--card);margin-top:1px}
@@ -86,6 +86,7 @@ code.link{word-break:break-all;font-size:.8rem}
 .ev.mine{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .nowline{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2;pointer-events:none}
 .nowline::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+@media (max-width:700px){.ev b{font-size:.8rem} .hr{font-size:.66rem;right:3px}}
 `;
 
 export function layout({ title, user, shared = false, active = '', flash, body, wide = false }) {
@@ -226,7 +227,8 @@ function sessionCard(s, user, users, back) {
 // ---------- week calendar ----------
 
 const SESSION_MINUTES = 60; // courses have no length in the DB; used for drawing only
-const HOUR_PX = 56;
+const HOUR_PX = 76;
+const MIN_HOURS = 4; // grid always shows at least this many hours, so a lone session isn't squeezed
 const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
@@ -249,8 +251,13 @@ function calendarEvent(s, user, lane, lanes, startMin) {
 
 function weekCalendar({ sessions, monday, today, now, user }) {
   const starts = sessions.map((s) => toMin(s.time));
-  const startHour = starts.length ? Math.floor(Math.min(...starts) / 60) : 8;
-  const endHour = starts.length ? Math.ceil((Math.max(...starts) + SESSION_MINUTES) / 60) : 16;
+  // One spare hour before the first and after the last session, at least MIN_HOURS in total.
+  let startHour = starts.length ? Math.max(0, Math.floor(Math.min(...starts) / 60) - 1) : 8;
+  let endHour = starts.length ? Math.min(24, Math.ceil((Math.max(...starts) + SESSION_MINUTES) / 60) + 1) : 16;
+  while (endHour - startHour < MIN_HOURS) {
+    if (endHour < 24) endHour++;
+    if (endHour - startHour < MIN_HOURS && startHour > 0) startHour--;
+  }
   const startMin = startHour * 60;
   const bodyPx = (endHour - startHour) * HOUR_PX;
 
@@ -385,7 +392,7 @@ ${courseCards || '<p class="muted">Zatiaľ žiadne kurzy.</p>'}
 <section class="card"><b>Nový týždenný kurz</b>
 <form method="post" action="/admin/courses" class="inline" style="margin-top:10px">
 <input name="name" placeholder="Názov, napr. Štvrtok 16:00" required size="20">
-<select name="weekday">${dayOptions(4)}</select>
+<select name="weekday" required><option value="" selected disabled>Deň v týždni</option>${dayOptions(0)}</select>
 <input name="time" type="time" value="16:00" required>
 <label class="small">voľné miesta <input name="extraSlots" type="number" min="0" max="50" value="2" style="width:64px"></label>
 <button class="primary">Pridať kurz</button></form></section>

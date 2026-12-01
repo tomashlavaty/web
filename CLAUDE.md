@@ -12,7 +12,7 @@ Weekly class booking app for a physiotherapy instructor (Nikol). UI text is **Sl
 - `src/logic.js` – all domain rules. Throw `UserError` for messages meant for the user.
 - `src/time.js` – date helpers. Dates are `YYYY-MM-DD` strings, times `HH:MM`, both in studio local time (`Europe/Bratislava`); compare `"date time"` strings directly.
 - `src/app.js` – routes; `createApp({ db, now, baseUrl })`, `now` is injectable for tests.
-- `src/views.js` – HTML; always escape user data with `esc()`. Home is a week calendar grid (pure CSS); each session links to `/termin/:courseId/:date`, where the names and actions are. Courses have no length in the DB; the grid draws them as `SESSION_MINUTES` (60).
+- `src/views.js` – HTML; always escape user data with `esc()`. Home is a week calendar grid (pure CSS); each session links to `/termin/:courseId/:date`, where the names and actions are. Courses have no length in the DB; the grid draws them as `SESSION_MINUTES` (60) and shows one spare hour around the sessions, at least `MIN_HOURS` (4) in total.
 
 ## Domain rules
 - A course recurs weekly (`weekday` 1=Mon…7=Sun, `time`). Sessions are not stored; they are computed per date. Only deviations are stored.
