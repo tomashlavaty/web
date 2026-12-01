@@ -89,6 +89,19 @@ code.link{word-break:break-all;font-size:.8rem}
 @media (max-width:700px){.ev b{font-size:.8rem} .hr{font-size:.66rem;right:3px}}
 `;
 
+// The only script in the app: turns "Uložiť" green while a form has unsaved changes.
+const DIRTY_SCRIPT = `<script>
+for (const f of document.querySelectorAll('form[data-dirty]')) {
+  const btn = f.querySelector('button');
+  const dirty = () => [...f.elements].some((el) => (el.tagName === 'SELECT'
+    ? [...el.options].some((o) => o.selected !== o.defaultSelected)
+    : el.tagName === 'INPUT' && el.value !== el.defaultValue));
+  const update = () => btn.classList.toggle('primary', dirty());
+  f.addEventListener('input', update);
+  f.addEventListener('change', update);
+}
+</script>`;
+
 export function layout({ title, user, shared = false, active = '', flash, body, wide = false }) {
   const link = (href, key, text) => `<a href="${href}" class="${active === key ? 'on' : ''}">${text}</a>`;
   let nav = '';
@@ -358,7 +371,7 @@ export function adminPage({ user, users, courses, members, summary, baseUrl, fla
     const m = members.get(c.id) || [];
     const others = users.filter((u) => !u.is_admin && !m.some((x) => x.id === u.id));
     return `<section class="card ${c.archived_on ? 'off' : ''}">
-<form method="post" action="/admin/courses/${c.id}" class="inline">
+<form method="post" action="/admin/courses/${c.id}" class="inline" data-dirty>
   <input name="name" value="${esc(c.name)}" required size="16" aria-label="Názov">
   <select name="weekday" aria-label="Deň">${dayOptions(c.weekday)}</select>
   <input name="time" type="time" value="${esc(c.time)}" required aria-label="Čas">
@@ -376,7 +389,7 @@ ${others.length && !c.archived_on ? `<form method="post" action="/admin/courses/
   }).join('');
 
   const userRows = users.filter((u) => !u.is_admin).map((u) => `<tr>
-<td><form method="post" action="/admin/users/${u.id}" class="inline"><input name="name" value="${esc(u.name)}" size="18" aria-label="Meno"><button>Uložiť</button></form></td>
+<td><form method="post" action="/admin/users/${u.id}" class="inline" data-dirty><input name="name" value="${esc(u.name)}" size="18" aria-label="Meno"><button>Uložiť</button></form></td>
 <td><form method="post" action="/admin/users/${u.id}/delete"><button class="danger" title="Zmaže osobu aj jej históriu">Zmazať</button></form></td></tr>`).join('');
 
   const summaryRows = summary
@@ -412,7 +425,8 @@ ${courseCards || '<p class="muted">Zatiaľ žiadne kurzy.</p>'}
 <form method="post" action="/admin/logout-everywhere"><button class="danger">Odhlásiť všetky zariadenia</button></form></section>
 
 <h2>Dochádzka spolu</h2>
-<div class="tablewrap"><table><thead><tr><th>Meno</th><th>Účasti</th><th>Z toho náhrady</th><th>Ospravedlnení</th></tr></thead><tbody>${summaryRows}</tbody></table></div>`,
+<div class="tablewrap"><table><thead><tr><th>Meno</th><th>Účasti</th><th>Z toho náhrady</th><th>Ospravedlnení</th></tr></thead><tbody>${summaryRows}</tbody></table></div>
+${DIRTY_SCRIPT}`,
   });
 }
 

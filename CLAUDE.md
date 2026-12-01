@@ -3,7 +3,7 @@
 Weekly class booking app for a physiotherapy instructor (Nikol). UI text is **Slovak**; code and comments are English.
 
 ## Stack
-- Node.js ≥ 22.13, ES modules, Express 4, built-in `node:sqlite` (`DatabaseSync`). No other runtime deps, no build step, no frontend JS.
+- Node.js ≥ 22.13, ES modules, Express 4, built-in `node:sqlite` (`DatabaseSync`). No other runtime deps, no build step. Frontend JS only for the admin "unsaved changes" highlight (`DIRTY_SCRIPT` in `src/views.js`, forms marked `data-dirty`).
 - Server-rendered HTML from template strings in `src/views.js`; plain HTML forms + POST → 303 redirect, flash messages via a short-lived cookie.
 
 ## Layout
