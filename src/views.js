@@ -97,7 +97,7 @@ export function layout({ title, user, shared = false, active = '', flash, body, 
       ? `<nav>${link('/', 'week', 'Rozvrh')}${link('/dochadzka', 'summary', 'Dochádzka')}${link('/admin', 'admin', 'Admin')}<form method="post" action="/logout" class="navform"><button class="linkbtn">Odhlásiť</button></form></nav>`
       : `<nav>${link('/', 'week', 'Rozvrh')}${link('/me', 'me', 'Moja účasť')}</nav>`;
   } else if (shared) {
-    nav = `<nav>${link('/', 'week', 'Rozvrh')}${link('/dochadzka', 'summary', 'Dochádzka')}</nav>`;
+    nav = `<nav>${link('/', 'week', 'Rozvrh')}${link('/dochadzka', 'summary', 'Dochádzka')}${link('/admin', 'admin', 'Admin')}</nav>`;
   }
   const flashHtml = flash ? `<div class="flash ${flash.type === 'error' ? 'err' : 'ok'}">${esc(flash.text)}</div>` : '';
   return `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
