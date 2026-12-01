@@ -125,7 +125,7 @@ export function listCourses(db, { includeArchived = false } = {}) {
 export function currentMembers(db, courseId) {
   return db.prepare(`
     SELECT u.* FROM memberships m JOIN users u ON u.id = m.user_id
-    WHERE m.course_id = ? AND m.removed_on IS NULL ORDER BY u.name COLLATE NOCASE`).all(courseId);
+    WHERE m.course_id = ? AND m.removed_on IS NULL AND u.is_admin = 0 ORDER BY u.name COLLATE NOCASE`).all(courseId);
 }
 
 export function addMember(db, courseId, userId, today) {
@@ -167,11 +167,11 @@ export function sessionDate(course, monday) {
 export function sessionInfo(db, course, date, now) {
   const members = db.prepare(`
     SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id
-    WHERE m.course_id = ? AND m.added_on <= ? AND (m.removed_on IS NULL OR ? < m.removed_on)
+    WHERE m.course_id = ? AND m.added_on <= ? AND (m.removed_on IS NULL OR ? < m.removed_on) AND u.is_admin = 0
     GROUP BY u.id ORDER BY u.name COLLATE NOCASE`).all(course.id, date, date);
   const changes = db.prepare(`
     SELECT c.user_id, c.kind, u.name FROM attendance_changes c JOIN users u ON u.id = c.user_id
-    WHERE c.course_id = ? AND c.date = ? ORDER BY c.created_at, u.name`).all(course.id, date);
+    WHERE c.course_id = ? AND c.date = ? AND u.is_admin = 0 ORDER BY c.created_at, u.name`).all(course.id, date);
   const cancelledRow = db.prepare('SELECT note FROM cancelled_sessions WHERE course_id = ? AND date = ?').get(course.id, date);
 
   const memberIds = new Set(members.map((m) => m.id));

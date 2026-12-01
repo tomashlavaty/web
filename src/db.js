@@ -57,6 +57,9 @@ export function openDb(file = process.env.DB_FILE || 'data/app.db') {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  // The admin is the instructor and never attends; drop rows left by older versions.
+  db.exec(`DELETE FROM memberships WHERE user_id IN (SELECT id FROM users WHERE is_admin = 1);
+    DELETE FROM attendance_changes WHERE user_id IN (SELECT id FROM users WHERE is_admin = 1);`);
   return db;
 }
 

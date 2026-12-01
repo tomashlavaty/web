@@ -140,3 +140,16 @@ test('findParticipantByName: exact name, ignores case and spaces, never the admi
   L.createUser(db, 'Anna');
   assert.throws(() => L.findParticipantByName(db, 'Anna'), /viac ľudí/);
 });
+
+test('admin never shows up as attendee, excused or in history, even with old data rows', () => {
+  const { db, course, admin } = setup();
+  // Simulate rows written by an older version that let the admin be a member.
+  db.prepare("INSERT INTO memberships (course_id, user_id, added_on) VALUES (?, ?, '2026-11-01')").run(course.id, admin.id);
+  db.prepare("INSERT INTO attendance_changes (course_id, date, user_id, kind) VALUES (?, '2026-12-03', ?, 'cancel')").run(course.id, admin.id);
+  const s = L.sessionInfo(db, course, '2026-12-03', before);
+  assert.ok(!s.attendees.some((a) => a.id === admin.id));
+  assert.ok(!s.excused.some((a) => a.id === admin.id));
+  assert.equal(s.capacity, 5);
+  assert.ok(!L.currentMembers(db, course.id).some((u) => u.id === admin.id));
+  assert.equal(L.userHistory(db, admin.id, { date: '2026-11-27', time: '12:00' }).sessions.length, 0);
+});
