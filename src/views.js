@@ -43,6 +43,11 @@ h1{font-size:1.4rem;margin:0 0 4px} h2{font-size:1.1rem;margin:28px 0 10px}
 .modal p{margin:0 0 16px}
 .modal .actions{justify-content:flex-end;margin:0}
 .modal form{display:inline}
+.sheet{max-height:min(80vh,560px);overflow:auto}
+.sheet .names{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.sheet .names button{width:100%;text-align:left;font-size:1.1rem;padding:14px 16px}
+.sheet .names form{display:block}
+@media (max-width:700px){.sheet{width:100vw;max-width:100vw;max-height:85vh;margin:auto 0 0;border-radius:16px 16px 0 0;border-bottom:0}}
 .navform{display:inline;margin-left:14px} .linkbtn{border:0;background:none;padding:0;color:var(--muted);font:inherit;cursor:pointer}
 .admintools{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -160,10 +165,13 @@ function sharedSessionCard(s, users, back) {
     const taken = new Set([...s.attendees, ...s.excused].map((a) => a.id));
     const outside = users.filter((u) => !u.is_admin && !taken.has(u.id));
     if (s.free > 0 && outside.length) {
-      // Text field + datalist: typing filters the names (no JavaScript). The server matches the exact name.
-      const listId = `names-${s.course.id}-${s.date}`;
-      join = `<form method="post" action="/session/join" class="inline">${hidden(key)}<input name="name" list="${listId}" placeholder="Napíš svoje meno…" aria-label="Meno" required autocomplete="off" size="20"><datalist id="${listId}">${
-        outside.map((u) => `<option value="${esc(u.name)}"></option>`).join('')}</datalist><button class="primary">Prídem na voľné miesto</button></form>`;
+      // A list of big name buttons in a popover (no JavaScript; a bottom sheet on phones).
+      // Picking a name submits it; the server matches the exact name.
+      const sheetId = `pick-${s.course.id}-${s.date}`;
+      join = `<button type="button" class="primary" popovertarget="${sheetId}">Prídem na voľné miesto</button>
+<div popover id="${sheetId}" class="modal sheet"><h3>Kto príde?</h3><p class="muted">Vyber svoje meno, prihlásiš sa na termín ${when}.</p>
+<div class="names">${outside.map((u) => `<form method="post" action="/session/join">${hidden(key)}<button name="name" value="${esc(u.name)}">${esc(u.name)}</button></form>`).join('')}</div>
+<div class="actions"><button type="button" popovertarget="${sheetId}" popovertargetaction="hide">Zrušiť</button></div></div>`;
     }
   }
 

@@ -186,14 +186,14 @@ test('home page is a week calendar; a session links to its detail page', async (
   } finally { t.close(); }
 });
 
-test('public page: join a free slot by typing a name', async () => {
+test('public page: join a free slot by picking a name', async () => {
   const t = await start();
   try {
     const tomas = L.createUser(t.db, 'Tomáš Kráľ');
     const html = await (await fetch(`${t.base}/termin/${t.c.id}/2026-12-03`)).text();
-    assert.match(html, /<input name="name" list="names-/);
-    assert.match(html, /<option value="Tomáš Kráľ">/);
-    assert.doesNotMatch(html, /<option value="Nikol">/);
+    assert.match(html, /popovertarget="pick-/);
+    assert.match(html, /<button name="name" value="Tomáš Kráľ">/);
+    assert.doesNotMatch(html, /value="Nikol"/);
     const post = (name) => fetch(`${t.base}/session/join`, {
       method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ course: t.c.id, date: '2026-12-03', name }),
