@@ -1,9 +1,11 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 // Admin password, stored only as a scrypt hash so the repository never holds
-// the password itself. It cannot be changed from the app; to change it,
-// generate a new value with hashPassword() and replace this constant.
-export const ADMIN_PASSWORD_HASH = 'scrypt:NH0ApMoW59Zbld_AQEplVw:0lzCnOrTvhCnC8cM160BZ_LsFKMfmqcZGjzRkKb1CXY';
+// the password itself. It cannot be changed from the app. In production set the
+// ADMIN_PASSWORD_HASH environment variable (generate it with
+// `npm run hash-password`); the constant below is only the local default.
+const DEFAULT_ADMIN_PASSWORD_HASH = 'scrypt:NH0ApMoW59Zbld_AQEplVw:0lzCnOrTvhCnC8cM160BZ_LsFKMfmqcZGjzRkKb1CXY';
+export const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH?.trim() || DEFAULT_ADMIN_PASSWORD_HASH;
 
 export function hashPassword(password, salt = randomBytes(16)) {
   return `scrypt:${salt.toString('base64url')}:${scryptSync(String(password), salt, 32).toString('base64url')}`;
